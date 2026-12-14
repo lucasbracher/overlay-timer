@@ -16,6 +16,15 @@
 #define SYNTH_SHORT_MS 150
 #define SYNTH_AMPL 9000
 
+/* Silence written before and after every sound, in the same stream.
+ * Headphones (Bluetooth especially, on macOS in particular) put the output
+ * device to sleep when idle and take a few hundred ms to wake up: without
+ * the lead-in, a short sound ends before the device is ready and all that
+ * comes out is a click. The tail keeps ao_close() from cutting off the end
+ * of the buffer on drivers that do not fully drain it. */
+#define LEAD_IN_MS 500
+#define TAIL_MS    250
+
 struct audio {
     bool enabled;
     bool ok;          /* libao initialized */
@@ -46,6 +55,15 @@ static bool is_long_sound(sound_id_t id) {
     return id == SOUND_TIMER_END;
 }
 
+/* Writes `ms` milliseconds of silence to an open device. */
+static void play_silence(ao_device *dev, int rate, int channels, int ms) {
+    size_t bytes = (size_t)rate * ms / 1000 * channels * sizeof(short);
+    char *zeros = calloc(1, bytes);
+    if (!zeros) return;
+    ao_play(dev, zeros, (uint_32)bytes);
+    free(zeros);
+}
+
 /* Plays a .wav file. Returns true if it played. */
 static bool play_file(audio_t *a, const char *path) {
     SF_INFO info;
@@ -66,9 +84,11 @@ static bool play_file(audio_t *a, const char *path) {
     const int FRAMES = 4096;
     short *buf = xmalloc(sizeof(short) * FRAMES * info.channels);
     sf_count_t n;
+    play_silence(dev, fmt.rate, fmt.channels, LEAD_IN_MS);
     while ((n = sf_readf_short(sf, buf, FRAMES)) > 0) {
         ao_play(dev, (char *)buf, (uint_32)(n * info.channels * sizeof(short)));
     }
+    play_silence(dev, fmt.rate, fmt.channels, TAIL_MS);
     free(buf);
     ao_close(dev);
     sf_close(sf);
@@ -104,7 +124,9 @@ static void play_synth(audio_t *a, bool longer) {
         buf[i] = (short)(tri * env * SYNTH_AMPL);
     }
 
+    play_silence(dev, SYNTH_RATE, 1, LEAD_IN_MS);
     ao_play(dev, (char *)buf, (uint_32)(total * sizeof(short)));
+    play_silence(dev, SYNTH_RATE, 1, TAIL_MS);
     free(buf);
     ao_close(dev);
 }

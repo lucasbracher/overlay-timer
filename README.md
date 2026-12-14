@@ -7,6 +7,17 @@ backends for **X11** (XCB), **Wayland** (wlr-layer-shell), **macOS** (AppKit) an
 > See [`PLAN.md`](PLAN.md) for the full development plan, architecture and
 > technical decisions.
 
+## Screenshots
+![Overlay Timer on MacOS](screenshots/overlay_timer_macos.png)
+Overlay Timer on MacOS
+
+![Overlay Timer on Windows](screenshots/overlay_timer_windows.png)
+Overlay Timer on Windows
+
+![Overlay Timer on X11 (Xubuntu Linux)](screenshots/overlay_timer_x11.png)
+Overlay Timer on X11 (Xubuntu Linux)
+
+
 ## Features
 - Translucent, undecorated overlay that receives neither focus nor clicks.
 - Positionable in any of the 4 corners; replicable across multiple screens.

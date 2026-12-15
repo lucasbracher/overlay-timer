@@ -26,10 +26,12 @@ typedef struct {
     int    pomodoro_count; /* ACTION_START_POMODORO */
     bool   sync;           /* --sync: align the pomodoro cycle with the clock */
 
-    /* --text: lines to show (one per pomodoro; the first for a countdown).
-     * Resolved from a file or a literal string. --no-text leaves it empty. */
+    /* --text: from a file, one line per pomodoro (the first for a
+     * countdown); from a string, a single line for every pomodoro.
+     * --no-text leaves it empty. */
     char **text_lines;
     int    n_text_lines;
+    bool   text_is_file;
 
     /* Alternate config path (or NULL). */
     char  *config_path;
@@ -63,7 +65,8 @@ void cli_free(cli_opts_t *opts);
  * into `buf`. Returns the number of fields written (0 = nothing to send). */
 int cli_build_set_message(const cli_opts_t *opts, char *buf, size_t bufsz);
 
-/* Build the IPC message "TEXT <escaped lines>" (allocated; caller frees). */
+/* Build the IPC message for --text/--no-text (allocated; caller frees):
+ * "TEXT FILE <escaped lines>", "TEXT STR <escaped string>" or "TEXT" (clear). */
 char *cli_build_text_message(const cli_opts_t *opts);
 
 /* Print full help / version. */

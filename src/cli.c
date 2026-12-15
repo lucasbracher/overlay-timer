@@ -92,9 +92,10 @@ void cli_print_help(const char *prog) {
 "      --sync                   with --pomodoro: align cycles with the clock\n"
 "                               (:00 and :30 with the default 25+5 min)\n"
 "      --format <hhmmss|mmss>   display format (actual time takes precedence)\n"
-"      --text <text|file>       text shown next to the counter; with a text\n"
-"                               file, line N goes with pomodoro N (works\n"
-"                               while running)\n"
+"      --text <text|file>       text shown next to the counter: a string goes\n"
+"                               with every pomodoro; with a text file, line N\n"
+"                               goes with pomodoro N. While running, a string\n"
+"                               over a file changes only the current pomodoro\n"
 "      --no-text                remove the text\n"
 "\n"
 "Appearance:\n"
@@ -139,6 +140,7 @@ bool cli_parse(int argc, char **argv, cli_opts_t *opts) {
     opts->sync = false;
     opts->text_lines = NULL;
     opts->n_text_lines = 0;
+    opts->text_is_file = false;
     opts->config_path = NULL;
     opts->save = false;
     memset(&opts->set, 0, sizeof opts->set);
@@ -284,7 +286,8 @@ bool cli_parse(int argc, char **argv, cli_opts_t *opts) {
     }
 
     if (text_arg)
-        text_load(text_arg, &opts->text_lines, &opts->n_text_lines);
+        text_load(text_arg, &opts->text_lines, &opts->n_text_lines,
+                  &opts->text_is_file);
 
     /* Resolve action conflicts. */
     if (control_action &&
@@ -353,10 +356,15 @@ int cli_build_set_message(const cli_opts_t *opts, char *buf, size_t bufsz) {
 }
 
 char *cli_build_text_message(const cli_opts_t *opts) {
-    char *esc = text_escape(opts->text_lines, opts->n_text_lines);
-    size_t n = strlen(esc) + sizeof "TEXT ";
+    if (!opts->text_is_file && opts->n_text_lines == 0)
+        return xstrdup("TEXT"); /* --no-text */
+    char *esc = opts->text_is_file
+                    ? text_escape(opts->text_lines, opts->n_text_lines)
+                    : text_escape_str(opts->text_lines[0]);
+    const char *kind = opts->text_is_file ? "FILE" : "STR";
+    size_t n = strlen(esc) + sizeof "TEXT FILE ";
     char *msg = xmalloc(n);
-    snprintf(msg, n, "TEXT %s", esc);
+    snprintf(msg, n, "TEXT %s %s", kind, esc);
     free(esc);
     return msg;
 }

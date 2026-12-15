@@ -35,40 +35,40 @@ static void test_heuristic(void) {
 }
 
 static void test_load(void) {
-    char **l; int n;
+    char **l; int n; bool f;
 
-    text_load("just a string", &l, &n);
-    CHECK(n == 1 && strcmp(l[0], "just a string") == 0);
+    text_load("just a string", &l, &n, &f);
+    CHECK(n == 1 && !f && strcmp(l[0], "just a string") == 0);
     text_free(l, n);
 
-    text_load(".", &l, &n); /* directory: literal */
+    text_load(".", &l, &n, &f); /* directory: literal */
     CHECK(n == 1 && strcmp(l[0], ".") == 0);
     text_free(l, n);
 
-    text_load("test_text_does_not_exist.txt", &l, &n);
+    text_load("test_text_does_not_exist.txt", &l, &n, &f);
     CHECK(n == 1 && strcmp(l[0], "test_text_does_not_exist.txt") == 0);
     text_free(l, n);
 
     const char *p = write_tmp("test_text_a.txt", "one\r\ntwo\n\nfour\n", 15);
-    text_load(p, &l, &n);
-    CHECK(n == 4);
+    text_load(p, &l, &n, &f);
+    CHECK(n == 4 && f);
     CHECK(n == 4 && strcmp(l[0], "one") == 0 && strcmp(l[1], "two") == 0 &&
           l[2][0] == '\0' && strcmp(l[3], "four") == 0);
     text_free(l, n);
 
     p = write_tmp("test_text_nonl.txt", "x\ny", 3);
-    text_load(p, &l, &n);
+    text_load(p, &l, &n, &f);
     CHECK(n == 2 && strcmp(l[1], "y") == 0);
     text_free(l, n);
 
     p = write_tmp("test_text_empty.txt", "", 0);
-    text_load(p, &l, &n);
-    CHECK(n == 0);
+    text_load(p, &l, &n, &f);
+    CHECK(n == 0 && f);
     text_free(l, n);
 
     p = write_tmp("test_text_bin.dat", "ab\0cd", 5);
-    text_load(p, &l, &n);
-    CHECK(n == 1 && strcmp(l[0], p) == 0);
+    text_load(p, &l, &n, &f);
+    CHECK(n == 1 && !f && strcmp(l[0], p) == 0);
     text_free(l, n);
 }
 
@@ -86,6 +86,15 @@ static void test_escape(void) {
     text_unescape("", &l, &n);
     CHECK(n == 0);
     text_free(l, n);
+
+    /* A single string keeps embedded newlines and backslashes. */
+    const char *str = " a\\b\nc ";
+    e = text_escape_str(str);
+    CHECK(strchr(e, '\n') == NULL);
+    char *back = text_unescape_str(e);
+    CHECK(strcmp(back, str) == 0);
+    free(back);
+    free(e);
 }
 
 static void test_compose(void) {
@@ -108,11 +117,77 @@ static void test_compose(void) {
     CHECK(text_is_text(small, strlen(small)));
 }
 
+#define CUR(pomo) text_state_current(&st, true, (pomo))
+#define IS(v, str) ((v) && strcmp((v), (str)) == 0)
+
+static void test_state(void) {
+    text_state_t st = {0};
+    char *file[] = { "one", "two", "three" };
+
+    /* Nothing set. */
+    CHECK(CUR(1) == NULL);
+    CHECK(text_state_current(&st, false, 0) == NULL);
+
+    /* A string goes with every pomodoro (and the --sync pomodoro 0). */
+    CHECK(text_state_set_string(&st, "s", true, 2, false) == 0);
+    CHECK(IS(CUR(0), "s") && IS(CUR(1), "s") && IS(CUR(4), "s"));
+    /* Another string replaces it, still for every pomodoro. */
+    CHECK(text_state_set_string(&st, "t", true, 3, false) == 0);
+    CHECK(IS(CUR(1), "t") && IS(CUR(9), "t"));
+
+    /* A file replaces the string: line i goes with pomodoro i. */
+    text_state_set_file(&st, file, 3);
+    CHECK(CUR(0) == NULL);
+    CHECK(IS(CUR(1), "one") && IS(CUR(3), "three"));
+    CHECK(CUR(4) == NULL); /* fewer lines than pomodoros */
+
+    /* String over a file during pomodoro 2: only pomodoro 2 (and its break). */
+    CHECK(text_state_set_string(&st, "o", true, 2, false) == 2);
+    CHECK(IS(CUR(2), "o"));
+    CHECK(IS(CUR(2), "o")); /* break after pomodoro 2 */
+    CHECK(IS(CUR(3), "three")); /* expired */
+    CHECK(st.override == NULL);
+
+    /* During the break after pomodoro 2 it goes with pomodoro 3. */
+    CHECK(text_state_set_string(&st, "p", true, 2, true) == 3);
+    CHECK(IS(CUR(2), "p")); /* rest of the break */
+    CHECK(IS(CUR(3), "p"));
+    CHECK(CUR(4) == NULL); /* back to the file (no line 4) */
+
+    /* A new override replaces the previous one. */
+    CHECK(text_state_set_string(&st, "q", true, 1, false) == 1);
+    CHECK(text_state_set_string(&st, "r", true, 1, false) == 1);
+    CHECK(IS(CUR(1), "r"));
+
+    /* A new file discards the override. */
+    text_state_set_file(&st, file, 2);
+    CHECK(IS(CUR(1), "one") && st.override == NULL);
+
+    /* An empty override hides the text of that pomodoro only. */
+    text_state_set_string(&st, "", true, 1, false);
+    CHECK(IS(CUR(1), ""));
+    CHECK(IS(CUR(2), "two"));
+
+    /* Clear removes everything. */
+    text_state_set_string(&st, "x", true, 2, false);
+    text_state_clear(&st);
+    CHECK(CUR(2) == NULL && !st.has_file);
+
+    /* Countdown: string or the file's first line; a string replaces a file. */
+    text_state_set_file(&st, file, 3);
+    CHECK(IS(text_state_current(&st, false, 0), "one"));
+    CHECK(text_state_set_string(&st, "c", false, 0, false) == 0);
+    CHECK(IS(text_state_current(&st, false, 0), "c") && !st.has_file);
+
+    text_state_clear(&st);
+}
+
 int main(void) {
     test_heuristic();
     test_load();
     test_escape();
     test_compose();
+    test_state();
 
     for (size_t i = 0; i < sizeof TMP_FILES / sizeof TMP_FILES[0]; i++)
         remove(TMP_FILES[i]);

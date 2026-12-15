@@ -171,7 +171,7 @@ static void test_text(void) {
     PARSE("--text", "x");
     CHECK(ok && opts.action == ACTION_RECONFIGURE && opts.set.text);
     char *m = cli_build_text_message(&opts);
-    CHECK(strcmp(m, "TEXT x") == 0);
+    CHECK(strcmp(m, "TEXT STR x") == 0);
     free(m);
     char buf[256];
     CHECK(cli_build_set_message(&opts, buf, sizeof buf) == 0);
@@ -180,7 +180,7 @@ static void test_text(void) {
     PARSE("--no-text");
     CHECK(ok && opts.action == ACTION_RECONFIGURE && opts.n_text_lines == 0);
     m = cli_build_text_message(&opts);
-    CHECK(strcmp(m, "TEXT ") == 0);
+    CHECK(strcmp(m, "TEXT") == 0);
     free(m);
     cli_free(&opts);
 
@@ -191,6 +191,25 @@ static void test_text(void) {
     PARSE("--no-text", "--text", "a");
     CHECK(ok && opts.n_text_lines == 1);
     cli_free(&opts);
+
+    /* An empty string is a string (hides the text), not --no-text. */
+    PARSE("--text", "");
+    m = cli_build_text_message(&opts);
+    CHECK(strcmp(m, "TEXT STR ") == 0);
+    free(m);
+    cli_free(&opts);
+
+    /* A file sends its lines. */
+    FILE *fp = fopen("test_cli_text.txt", "wb");
+    fputs("a b\nc\n", fp);
+    fclose(fp);
+    PARSE("--text", "test_cli_text.txt");
+    CHECK(ok && opts.text_is_file && opts.n_text_lines == 2);
+    m = cli_build_text_message(&opts);
+    CHECK(strcmp(m, "TEXT FILE a b\\nc") == 0);
+    free(m);
+    cli_free(&opts);
+    remove("test_cli_text.txt");
 }
 
 int main(void) {

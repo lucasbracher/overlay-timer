@@ -84,15 +84,17 @@ static char *read_file(const char *path, size_t *len) {
     return buf;
 }
 
-void text_load(const char *arg, char ***lines, int *n) {
+void text_load(const char *arg, char ***lines, int *n, bool *is_file) {
     size_t len = 0;
     char *buf = read_file(arg, &len);
     if (buf && text_is_text(buf, len)) {
         text_split(buf, len, lines, n);
         free(buf);
+        *is_file = true;
         return;
     }
     free(buf);
+    *is_file = false;
     *lines = xmalloc(sizeof(char *));
     (*lines)[0] = xstrdup(arg);
     *n = 1;
@@ -103,24 +105,24 @@ void text_free(char **lines, int n) {
     free(lines);
 }
 
-char *text_escape(char *const *lines, int n) {
-    size_t sz = 1;
-    for (int i = 0; i < n; i++) sz += 2 * strlen(lines[i]) + 2;
-    char *out = xmalloc(sz), *p = out;
-    for (int i = 0; i < n; i++) {
-        if (i) { *p++ = '\\'; *p++ = 'n'; }
-        for (const char *s = lines[i]; *s; s++) {
-            if (*s == '\\') { *p++ = '\\'; *p++ = '\\'; }
-            else *p++ = *s;
-        }
+/* Appends the escaped form of s at p; returns the new end. */
+static char *escape_into(char *p, const char *s) {
+    for (; *s; s++) {
+        if (*s == '\\')      { *p++ = '\\'; *p++ = '\\'; }
+        else if (*s == '\n') { *p++ = '\\'; *p++ = 'n'; }
+        else                 *p++ = *s;
     }
-    *p = '\0';
+    return p;
+}
+
+char *text_escape_str(const char *s) {
+    char *out = xmalloc(2 * strlen(s) + 1);
+    *escape_into(out, s) = '\0';
     return out;
 }
 
-void text_unescape(const char *s, char ***lines, int *n) {
-    size_t len = strlen(s);
-    char *buf = xmalloc(len + 1), *p = buf;
+char *text_unescape_str(const char *s) {
+    char *buf = xmalloc(strlen(s) + 1), *p = buf;
     for (; *s; s++) {
         if (*s == '\\' && s[1]) {
             s++;
@@ -130,6 +132,24 @@ void text_unescape(const char *s, char ***lines, int *n) {
         }
     }
     *p = '\0';
+    return buf;
+}
+
+char *text_escape(char *const *lines, int n) {
+    size_t sz = 1;
+    for (int i = 0; i < n; i++) sz += 2 * strlen(lines[i]) + 2;
+    char *out = xmalloc(sz), *p = out;
+    for (int i = 0; i < n; i++) {
+        if (i) { *p++ = '\\'; *p++ = 'n'; }
+        p = escape_into(p, lines[i]);
+    }
+    *p = '\0';
+    return out;
+}
+
+void text_unescape(const char *s, char ***lines, int *n) {
+    char *buf = text_unescape_str(s);
+    char *p = buf + strlen(buf);
     /* Escaped input has no trailing newline to ignore, so empty final
      * lines must be kept: split by hand. */
     *lines = NULL;
@@ -162,4 +182,51 @@ void text_compose_label(const char *base, const char *line,
     if (i > 0 && ((unsigned char)buf[i - 1]) >= 0xC0 &&
         utf8_seq_len((const unsigned char *)buf + i - 1, len - (i - 1)) == 0)
         buf[i - 1] = '\0';
+}
+
+/* ------------------------- Text shown by the daemon ------------------------- */
+
+void text_state_clear(text_state_t *st) {
+    text_free(st->lines, st->n_lines);
+    free(st->all);
+    free(st->override);
+    memset(st, 0, sizeof *st);
+}
+
+void text_state_set_file(text_state_t *st, char *const *lines, int n) {
+    text_state_clear(st);
+    st->has_file = true;
+    if (n > 0) st->lines = xmalloc(sizeof(char *) * (size_t)n);
+    for (int i = 0; i < n; i++) st->lines[i] = xstrdup(lines[i]);
+    st->n_lines = n;
+}
+
+int text_state_set_string(text_state_t *st, const char *s, bool pomodoro,
+                          int pomo_index, bool in_break) {
+    if (pomodoro && st->has_file) {
+        free(st->override);
+        st->override = xstrdup(s);
+        st->override_pomo = in_break ? pomo_index + 1 : pomo_index;
+        return st->override_pomo;
+    }
+    text_state_clear(st);
+    st->all = xstrdup(s);
+    return 0;
+}
+
+const char *text_state_current(text_state_t *st, bool pomodoro, int pomo_index) {
+    if (!pomodoro) {
+        if (st->has_file) return st->n_lines > 0 ? st->lines[0] : NULL;
+        return st->all;
+    }
+    if (st->override) {
+        if (pomo_index <= st->override_pomo) return st->override;
+        free(st->override); /* its pomodoro is over */
+        st->override = NULL;
+    }
+    if (st->has_file) {
+        int idx = pomo_index - 1;
+        return (idx >= 0 && idx < st->n_lines) ? st->lines[idx] : NULL;
+    }
+    return st->all;
 }

@@ -99,7 +99,7 @@ overlay-timer -t 25:00            # start a 25-min countdown
 overlay-timer --pomodoro 4        # 4 pomodoros
 overlay-timer --pomodoro 4 --sync # 4 pomodoros aligned with :00 and :30
 overlay-timer --pomodoro 3 --text tasks.txt  # line N of tasks.txt next to pomodoro N
-overlay-timer --text "Review PR"  # change the text of the running timer
+overlay-timer --text "Review PR"  # over a file: only the current pomodoro
 overlay-timer --no-text           # remove it
 overlay-timer --pause             # pause the running timer
 overlay-timer --corner tl         # move to the top-left corner

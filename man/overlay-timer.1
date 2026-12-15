@@ -70,9 +70,13 @@ pomodoro \fBx/y\fR label). If the argument names an existing text file (no
 NUL bytes, valid UTF\-8) it is read; otherwise it is used as a literal string.
 In a countdown, the string (or the file's first line) is shown. In pomodoro
 mode it is appended to the label (\fB2/4 \(pc text\fR), also during the
-break; with a file, line \fIN\fR goes with pomodoro \fIN\fR, and pomodoros
-without a line show only the default label. Can be given while a timer runs to
-replace the text (the line numbering stays absolute).
+break: a string goes with every pomodoro; with a file, line \fIN\fR goes with
+pomodoro \fIN\fR, and pomodoros without a line show only the default label.
+.IP
+Can be given while a timer runs. A file replaces any text (the line numbering
+stays absolute). A string replaces the text of every pomodoro, except when the
+text comes from a file: then it overrides only the current pomodoro (the next
+one if given during a break) and the following pomodoros use the file again.
 .TP
 .B \-\-no\-text
 Remove the text (also works while a timer runs).

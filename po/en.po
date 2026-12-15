@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: overlay-timer 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 19:33-0300\n"
+"POT-Creation-Date: 2026-12-15 11:49-0300\n"
 "PO-Revision-Date: 2026-11-14 19:20-0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -155,9 +155,14 @@ msgid ""
 "                               (:00 and :30 with the default 25+5 min)\n"
 "      --format <hhmmss|mmss>   display format (actual time takes "
 "precedence)\n"
-"      --text <text|file>       text shown next to the counter; with a text\n"
-"                               file, line N goes with pomodoro N (works\n"
-"                               while running)\n"
+"      --text <text|file>       text shown next to the counter: a string "
+"goes\n"
+"                               with every pomodoro; with a text file, line "
+"N\n"
+"                               goes with pomodoro N. While running, a "
+"string\n"
+"                               over a file changes only the current "
+"pomodoro\n"
 "      --no-text                remove the text\n"
 "\n"
 "Appearance:\n"
@@ -204,9 +209,14 @@ msgstr ""
 "                               (:00 and :30 with the default 25+5 min)\n"
 "      --format <hhmmss|mmss>   display format (actual time takes "
 "precedence)\n"
-"      --text <text|file>       text shown next to the counter; with a text\n"
-"                               file, line N goes with pomodoro N (works\n"
-"                               while running)\n"
+"      --text <text|file>       text shown next to the counter: a string "
+"goes\n"
+"                               with every pomodoro; with a text file, line "
+"N\n"
+"                               goes with pomodoro N. While running, a "
+"string\n"
+"                               over a file changes only the current "
+"pomodoro\n"
 "      --no-text                remove the text\n"
 "\n"
 "Appearance:\n"
@@ -243,67 +253,67 @@ msgstr ""
 "  -h, --help\n"
 "  -V, --version\n"
 
-#: src/cli.c:159
+#: src/cli.c:161
 #, c-format
 msgid "error: invalid time: '%s'\n"
 msgstr "error: invalid time: '%s'\n"
 
-#: src/cli.c:170
+#: src/cli.c:172
 #, c-format
 msgid "error: invalid pomodoro count: '%s'\n"
 msgstr "error: invalid pomodoro count: '%s'\n"
 
-#: src/cli.c:190
+#: src/cli.c:192
 #, c-format
 msgid "error: alpha must be 0-100\n"
 msgstr "error: alpha must be 0-100\n"
 
-#: src/cli.c:195
+#: src/cli.c:197
 #, c-format
 msgid "error: size must be 0-100\n"
 msgstr "error: size must be 0-100\n"
 
-#: src/cli.c:203
+#: src/cli.c:205
 #, c-format
 msgid "error: corner must be tl|tr|bl|br\n"
 msgstr "error: corner must be tl|tr|bl|br\n"
 
-#: src/cli.c:209
+#: src/cli.c:211
 #, c-format
 msgid "error: invalid screen list: '%s'\n"
 msgstr "error: invalid screen list: '%s'\n"
 
-#: src/cli.c:216
+#: src/cli.c:218
 #, c-format
 msgid "error: format must be hhmmss|mmss\n"
 msgstr "error: format must be hhmmss|mmss\n"
 
-#: src/cli.c:221
+#: src/cli.c:223
 #, c-format
 msgid "error: invalid pomodoro-minutes\n"
 msgstr "error: invalid pomodoro-minutes\n"
 
-#: src/cli.c:226
+#: src/cli.c:228
 #, c-format
 msgid "error: invalid break-minutes\n"
 msgstr "error: invalid break-minutes\n"
 
-#: src/cli.c:231
+#: src/cli.c:233
 #, c-format
 msgid "error: invalid long-break-minutes\n"
 msgstr "error: invalid long-break-minutes\n"
 
-#: src/cli.c:236
+#: src/cli.c:238
 #, c-format
 msgid "error: invalid long-break-every\n"
 msgstr "error: invalid long-break-every\n"
 
-#: src/cli.c:277
+#: src/cli.c:279
 #, c-format
 msgid "error: unexpected argument: '%s'\n"
 msgstr "error: unexpected argument: '%s'\n"
 
-#: src/cli.c:282
+#: src/cli.c:284
 #, c-format
 msgid "error: --sync can only be used with --pomodoro\n"
 msgstr "error: --sync can only be used with --pomodoro\n"
@@ -333,79 +343,92 @@ msgstr "%s:%d: missing '='"
 msgid "created default config at %s"
 msgstr "created default config at %s"
 
-#: src/daemon.c:120
+#: src/daemon.c:117
 msgid "backend cannot be changed while running"
 msgstr "backend cannot be changed while running"
 
-#: src/daemon.c:123
+#: src/daemon.c:120
 #, c-format
 msgid "reconfigure: %d applied, %d invalid"
 msgstr "reconfigure: %d applied, %d invalid"
 
-#: src/daemon.c:139
+#: src/daemon.c:133
+msgid "text cleared"
+msgstr "text cleared"
+
+#: src/daemon.c:140
+#, c-format
+msgid "text: file with %d line(s)"
+msgstr "text: file with %d line(s)"
+
+#: src/daemon.c:150
+#, c-format
+msgid "text: override for pomodoro %d"
+msgstr "text: override for pomodoro %d"
+
+#: src/daemon.c:151
+msgid "text: string for all pomodoros"
+msgstr "text: string for all pomodoros"
+
+#: src/daemon.c:170
 msgid "paused"
 msgstr "paused"
 
-#: src/daemon.c:140
+#: src/daemon.c:171
 msgid "resumed"
 msgstr "resumed"
 
-#: src/daemon.c:141
+#: src/daemon.c:172
 msgid "stop requested via IPC"
 msgstr "stop requested via IPC"
 
-#: src/daemon.c:155
-#, c-format
-msgid "text: %d line(s)"
-msgstr "text: %d line(s)"
-
-#: src/daemon.c:179
+#: src/daemon.c:202
 #, c-format
 msgid "daemon: starting %d pomodoro(s)"
 msgstr "daemon: starting %d pomodoro(s)"
 
-#: src/daemon.c:182
+#: src/daemon.c:205
 #, c-format
 msgid "daemon: starting countdown of %ld s"
 msgstr "daemon: starting countdown of %ld s"
 
-#: src/daemon.c:187
+#: src/daemon.c:210
 msgid "daemon: could not start IPC server"
 msgstr "daemon: could not start IPC server"
 
-#: src/daemon.c:195
+#: src/daemon.c:218
 #, c-format
 msgid "daemon: backend init failed: %s"
 msgstr "daemon: backend init failed: %s"
 
-#: src/daemon.c:202
+#: src/daemon.c:225
 #, c-format
 msgid "daemon: backend '%s' ready"
 msgstr "daemon: backend '%s' ready"
 
-#: src/daemon.c:234
+#: src/daemon.c:257
 #, c-format
 msgid "daemon: synced with clock (%ld s left in %s)"
 msgstr "daemon: synced with clock (%ld s left in %s)"
 
-#: src/daemon.c:270
+#: src/daemon.c:293
 #, c-format
 msgid "poll failed: %s"
 msgstr "poll failed: %s"
 
-#: src/daemon.c:307
+#: src/daemon.c:330
 msgid "pomodoro ended -> break"
 msgstr "pomodoro ended -> break"
 
-#: src/daemon.c:311
+#: src/daemon.c:334
 msgid "break ended -> pomodoro"
 msgstr "break ended -> pomodoro"
 
-#: src/daemon.c:315
+#: src/daemon.c:338
 msgid "timer finished"
 msgstr "timer finished"
 
-#: src/daemon.c:340
+#: src/daemon.c:363
 #, c-format
 msgid "daemon: received signal %d, shutting down"
 msgstr "daemon: received signal %d, shutting down"

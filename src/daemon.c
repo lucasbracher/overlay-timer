@@ -30,8 +30,7 @@ typedef struct {
     otimer_t  timer;
     audio_t  *audio;
     overlay_backend_t *backend;
-    char    **text_lines; /* --text: line i goes with pomodoro i+1 */
-    int       n_text_lines;
+    text_state_t text;    /* --text */
     volatile sig_atomic_t stop_requested;
 } daemon_state_t;
 
@@ -67,11 +66,9 @@ static void build_frame(daemon_state_t *st, overlay_frame_t *f, bool visible) {
     timer_text(&st->timer, textbuf, sizeof textbuf);
     timer_label(&st->timer, base, sizeof base);
 
-    /* Countdown: first line. Pomodoro: the line of the current pomodoro
-     * (index 0, the --sync lead-in break, has none). */
-    int idx = st->timer.kind == TIMER_POMODORO ? st->timer.pomo_index - 1 : 0;
-    const char *line = (idx >= 0 && idx < st->n_text_lines)
-                           ? st->text_lines[idx] : NULL;
+    const char *line = text_state_current(&st->text,
+                                          st->timer.kind == TIMER_POMODORO,
+                                          st->timer.pomo_index);
     text_compose_label(base, line, labelbuf, sizeof labelbuf);
 
     rgb_t c;
@@ -123,6 +120,40 @@ static void handle_set(daemon_state_t *st, char *args, char *resp, size_t rsz) {
     log_info(_("reconfigure: %d applied, %d invalid"), applied, failed);
 }
 
+/* "TEXT FILE <lines>", "TEXT STR <string>" or "TEXT" (clear). */
+static void handle_text(daemon_state_t *st, const char *args, char *resp, size_t rsz) {
+    /* The payload starts after exactly one space (it may begin with spaces). */
+    const char *payload = strchr(args, ' ');
+    payload = payload ? payload + 1 : "";
+    size_t kind_len = strcspn(args, " ");
+
+    if (!*args) {
+        text_state_clear(&st->text);
+        snprintf(resp, rsz, "OK text cleared");
+        log_info(_("text cleared"));
+    } else if (kind_len == 4 && strncmp(args, "FILE", 4) == 0) {
+        char **lines; int n;
+        text_unescape(payload, &lines, &n);
+        text_state_set_file(&st->text, lines, n);
+        text_free(lines, n);
+        snprintf(resp, rsz, "OK text file set (%d lines)", n);
+        log_info(_("text: file with %d line(s)"), n);
+    } else if (kind_len == 3 && strncmp(args, "STR", 3) == 0) {
+        char *s = text_unescape_str(payload);
+        int pomo = text_state_set_string(&st->text, s,
+                                         st->timer.kind == TIMER_POMODORO,
+                                         st->timer.pomo_index,
+                                         timer_in_break(&st->timer));
+        free(s);
+        if (pomo) snprintf(resp, rsz, "OK text set for pomodoro %d only", pomo);
+        else      snprintf(resp, rsz, "OK text set for all pomodoros");
+        if (pomo) log_info(_("text: override for pomodoro %d"), pomo);
+        else      log_info(_("text: string for all pomodoros"));
+    } else {
+        snprintf(resp, rsz, "ERR invalid TEXT command");
+    }
+}
+
 static bool handle_command(daemon_state_t *st, char *line, char *resp, size_t rsz) {
     resp[0] = '\0';
 
@@ -147,14 +178,7 @@ static bool handle_command(daemon_state_t *st, char *line, char *resp, size_t rs
         return false;
     }
     if (str_ieq(verb, "SET")) { handle_set(st, args, resp, rsz); return false; }
-    if (str_ieq(verb, "TEXT")) {
-        text_free(st->text_lines, st->n_text_lines);
-        text_unescape(args, &st->text_lines, &st->n_text_lines);
-        if (st->n_text_lines) snprintf(resp, rsz, "OK text set (%d lines)", st->n_text_lines);
-        else                  snprintf(resp, rsz, "OK text cleared");
-        log_info(_("text: %d line(s)"), st->n_text_lines);
-        return false;
-    }
+    if (str_ieq(verb, "TEXT")) { handle_text(st, args, resp, rsz); return false; }
 
     snprintf(resp, rsz, "ERR unknown command: %s", verb);
     return false;
@@ -168,11 +192,10 @@ int daemon_run(const cli_opts_t *opts) {
     memset(&st, 0, sizeof st);
     config_copy(&st.cfg, &opts->cfg);
     g_state = &st;
-    for (int i = 0; i < opts->n_text_lines; i++) {
-        st.text_lines = xrealloc(st.text_lines, sizeof(char *) * (size_t)(i + 1));
-        st.text_lines[i] = xstrdup(opts->text_lines[i]);
-    }
-    st.n_text_lines = opts->n_text_lines;
+    if (opts->text_is_file)
+        text_state_set_file(&st.text, opts->text_lines, opts->n_text_lines);
+    else if (opts->n_text_lines > 0)
+        text_state_set_string(&st.text, opts->text_lines[0], false, 0, false);
 
     if (opts->action == ACTION_START_POMODORO) {
         timer_init_pomodoro(&st.timer, opts->pomodoro_count, &st.cfg);
@@ -344,7 +367,7 @@ int daemon_run(const cli_opts_t *opts) {
     backend_destroy(backend);
     ipc_server_stop(&srv);
     config_free(&st.cfg);
-    text_free(st.text_lines, st.n_text_lines);
+    text_state_clear(&st.text);
     g_state = NULL;
     return exit_code;
 }

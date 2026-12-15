@@ -15,6 +15,9 @@
  *   Server -> client:  "OK[ text]"  or  "ERR message"
  */
 
+/* Largest command line accepted by the server (including the '\0'). */
+#define IPC_MAX_LINE (64 * 1024)
+
 /* Paths (allocated string; caller frees). */
 char *ipc_socket_path(void);
 char *ipc_lock_path(void);

@@ -51,6 +51,7 @@ set(CORE_SOURCES
     src/backend.c
     src/render.c
     src/timer.c
+    src/text.c
     src/audio.c
 )
 
@@ -232,3 +233,7 @@ add_test(NAME config_kv COMMAND test_config_kv)
 add_executable(test_backend tests/test_backend.c)
 target_link_libraries(test_backend PRIVATE overlay_timer_core)
 add_test(NAME backend COMMAND test_backend)
+
+add_executable(test_text tests/test_text.c)
+target_link_libraries(test_text PRIVATE overlay_timer_core)
+add_test(NAME text COMMAND test_text)

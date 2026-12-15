@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
+# This file is distributed under the same license as the overlay-timer package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: overlay-timer 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 11:46-0300\n"
+"POT-Creation-Date: 2026-12-14 19:33-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/audio.c:163
+#: src/audio.c:185
 msgid "audio: no default libao driver; sound disabled"
 msgstr ""
 
-#: src/audio.c:175
+#: src/audio.c:197
 msgid "audio: could not start playback thread"
 msgstr ""
 
@@ -132,12 +132,12 @@ msgstr ""
 msgid "x11: RandR not available; monitor changes will not be detected"
 msgstr ""
 
-#: src/cli.c:79
+#: src/cli.c:84
 #, c-format
 msgid "Usage: %s [options]\n"
 msgstr ""
 
-#: src/cli.c:81
+#: src/cli.c:86
 #, c-format
 msgid ""
 "\n"
@@ -150,6 +150,10 @@ msgid ""
 "                               (:00 and :30 with the default 25+5 min)\n"
 "      --format <hhmmss|mmss>   display format (actual time takes "
 "precedence)\n"
+"      --text <text|file>       text shown next to the counter; with a text\n"
+"                               file, line N goes with pomodoro N (works\n"
+"                               while running)\n"
+"      --no-text                remove the text\n"
 "\n"
 "Appearance:\n"
 "  -c, --color <color>          text color (name or #RRGGBB)\n"
@@ -186,67 +190,67 @@ msgid ""
 "  -V, --version\n"
 msgstr ""
 
-#: src/cli.c:147
+#: src/cli.c:159
 #, c-format
 msgid "error: invalid time: '%s'\n"
 msgstr ""
 
-#: src/cli.c:158
+#: src/cli.c:170
 #, c-format
 msgid "error: invalid pomodoro count: '%s'\n"
 msgstr ""
 
-#: src/cli.c:174
+#: src/cli.c:190
 #, c-format
 msgid "error: alpha must be 0-100\n"
 msgstr ""
 
-#: src/cli.c:179
+#: src/cli.c:195
 #, c-format
 msgid "error: size must be 0-100\n"
 msgstr ""
 
-#: src/cli.c:187
+#: src/cli.c:203
 #, c-format
 msgid "error: corner must be tl|tr|bl|br\n"
 msgstr ""
 
-#: src/cli.c:193
+#: src/cli.c:209
 #, c-format
 msgid "error: invalid screen list: '%s'\n"
 msgstr ""
 
-#: src/cli.c:200
+#: src/cli.c:216
 #, c-format
 msgid "error: format must be hhmmss|mmss\n"
 msgstr ""
 
-#: src/cli.c:205
+#: src/cli.c:221
 #, c-format
 msgid "error: invalid pomodoro-minutes\n"
 msgstr ""
 
-#: src/cli.c:210
+#: src/cli.c:226
 #, c-format
 msgid "error: invalid break-minutes\n"
 msgstr ""
 
-#: src/cli.c:215
+#: src/cli.c:231
 #, c-format
 msgid "error: invalid long-break-minutes\n"
 msgstr ""
 
-#: src/cli.c:220
+#: src/cli.c:236
 #, c-format
 msgid "error: invalid long-break-every\n"
 msgstr ""
 
-#: src/cli.c:261
+#: src/cli.c:277
 #, c-format
 msgid "error: unexpected argument: '%s'\n"
 msgstr ""
 
-#: src/cli.c:266
+#: src/cli.c:282
 #, c-format
 msgid "error: --sync can only be used with --pomodoro\n"
 msgstr ""
@@ -276,74 +280,79 @@ msgstr ""
 msgid "created default config at %s"
 msgstr ""
 
-#: src/daemon.c:109
+#: src/daemon.c:120
 msgid "backend cannot be changed while running"
 msgstr ""
 
-#: src/daemon.c:112
+#: src/daemon.c:123
 #, c-format
 msgid "reconfigure: %d applied, %d invalid"
 msgstr ""
 
-#: src/daemon.c:128
+#: src/daemon.c:139
 msgid "paused"
 msgstr ""
 
-#: src/daemon.c:129
+#: src/daemon.c:140
 msgid "resumed"
 msgstr ""
 
-#: src/daemon.c:130
+#: src/daemon.c:141
 msgid "stop requested via IPC"
 msgstr ""
 
 #: src/daemon.c:155
 #, c-format
+msgid "text: %d line(s)"
+msgstr ""
+
+#: src/daemon.c:179
+#, c-format
 msgid "daemon: starting %d pomodoro(s)"
 msgstr ""
 
-#: src/daemon.c:158
+#: src/daemon.c:182
 #, c-format
 msgid "daemon: starting countdown of %ld s"
 msgstr ""
 
-#: src/daemon.c:163
+#: src/daemon.c:187
 msgid "daemon: could not start IPC server"
 msgstr ""
 
-#: src/daemon.c:171
+#: src/daemon.c:195
 #, c-format
 msgid "daemon: backend init failed: %s"
 msgstr ""
 
-#: src/daemon.c:178
+#: src/daemon.c:202
 #, c-format
 msgid "daemon: backend '%s' ready"
 msgstr ""
 
-#: src/daemon.c:210
+#: src/daemon.c:234
 #, c-format
 msgid "daemon: synced with clock (%ld s left in %s)"
 msgstr ""
 
-#: src/daemon.c:246
+#: src/daemon.c:270
 #, c-format
 msgid "poll failed: %s"
 msgstr ""
 
-#: src/daemon.c:282
+#: src/daemon.c:307
 msgid "pomodoro ended -> break"
 msgstr ""
 
-#: src/daemon.c:286
+#: src/daemon.c:311
 msgid "break ended -> pomodoro"
 msgstr ""
 
-#: src/daemon.c:290
+#: src/daemon.c:315
 msgid "timer finished"
 msgstr ""
 
-#: src/daemon.c:315
+#: src/daemon.c:340
 #, c-format
 msgid "daemon: received signal %d, shutting down"
 msgstr ""
@@ -388,22 +397,22 @@ msgstr ""
 msgid "no running timer"
 msgstr ""
 
-#: src/ipc.c:227 src/ipc_win32.c:259
+#: src/ipc.c:225 src/ipc_win32.c:257
 #, c-format
 msgid "write failed"
 msgstr ""
 
-#: src/ipc.c:235 src/ipc_win32.c:267
+#: src/ipc.c:233 src/ipc_win32.c:265
 #, c-format
 msgid "read failed"
 msgstr ""
 
-#: src/ipc.c:249 src/ipc.c:256
+#: src/ipc.c:247 src/ipc.c:254
 #, c-format
 msgid "fork failed: %s"
 msgstr ""
 
-#: src/ipc.c:252
+#: src/ipc.c:250
 #, c-format
 msgid "setsid failed: %s"
 msgstr ""
@@ -413,7 +422,7 @@ msgstr ""
 msgid "cannot create mutex: %s"
 msgstr ""
 
-#: src/ipc_win32.c:291 src/ipc_win32.c:311
+#: src/ipc_win32.c:289 src/ipc_win32.c:309
 #, c-format
 msgid "CreateProcess failed: %s"
 msgstr ""
@@ -438,27 +447,32 @@ msgstr ""
 msgid "error: nothing to reconfigure.\n"
 msgstr ""
 
-#: src/main.c:115 src/main.c:133
+#: src/main.c:117
+#, c-format
+msgid "error: text too long.\n"
+msgstr ""
+
+#: src/main.c:126 src/main.c:144
 #, c-format
 msgid "Configuration saved to %s\n"
 msgstr ""
 
-#: src/main.c:124
+#: src/main.c:135
 #, c-format
 msgid "error: a timer is already running. Stop it first with '%s --stop'.\n"
 msgstr ""
 
-#: src/main.c:135
+#: src/main.c:146
 #, c-format
 msgid "warning: could not save config to %s\n"
 msgstr ""
 
-#: src/main.c:139
+#: src/main.c:150
 #, c-format
 msgid "overlay-timer started.\n"
 msgstr ""
 
-#: src/main.c:144
+#: src/main.c:155
 #, c-format
 msgid "error: failed to daemonize.\n"
 msgstr ""

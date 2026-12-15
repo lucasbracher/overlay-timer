@@ -11,6 +11,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "ipc.h"
+#include "text.h"
 #include "timer.h"
 #include "util.h"
 #include "audio.h"
@@ -29,6 +30,8 @@ typedef struct {
     otimer_t  timer;
     audio_t  *audio;
     overlay_backend_t *backend;
+    char    **text_lines; /* --text: line i goes with pomodoro i+1 */
+    int       n_text_lines;
     volatile sig_atomic_t stop_requested;
 } daemon_state_t;
 
@@ -59,9 +62,17 @@ static void pick_color(daemon_state_t *st, rgb_t *out) {
 
 static void build_frame(daemon_state_t *st, overlay_frame_t *f, bool visible) {
     static char textbuf[16];
-    static char labelbuf[64];
+    static char labelbuf[512];
+    char base[64];
     timer_text(&st->timer, textbuf, sizeof textbuf);
-    timer_label(&st->timer, labelbuf, sizeof labelbuf);
+    timer_label(&st->timer, base, sizeof base);
+
+    /* Countdown: first line. Pomodoro: the line of the current pomodoro
+     * (index 0, the --sync lead-in break, has none). */
+    int idx = st->timer.kind == TIMER_POMODORO ? st->timer.pomo_index - 1 : 0;
+    const char *line = (idx >= 0 && idx < st->n_text_lines)
+                           ? st->text_lines[idx] : NULL;
+    text_compose_label(base, line, labelbuf, sizeof labelbuf);
 
     rgb_t c;
     pick_color(st, &c);
@@ -136,6 +147,14 @@ static bool handle_command(daemon_state_t *st, char *line, char *resp, size_t rs
         return false;
     }
     if (str_ieq(verb, "SET")) { handle_set(st, args, resp, rsz); return false; }
+    if (str_ieq(verb, "TEXT")) {
+        text_free(st->text_lines, st->n_text_lines);
+        text_unescape(args, &st->text_lines, &st->n_text_lines);
+        if (st->n_text_lines) snprintf(resp, rsz, "OK text set (%d lines)", st->n_text_lines);
+        else                  snprintf(resp, rsz, "OK text cleared");
+        log_info(_("text: %d line(s)"), st->n_text_lines);
+        return false;
+    }
 
     snprintf(resp, rsz, "ERR unknown command: %s", verb);
     return false;
@@ -149,6 +168,11 @@ int daemon_run(const cli_opts_t *opts) {
     memset(&st, 0, sizeof st);
     config_copy(&st.cfg, &opts->cfg);
     g_state = &st;
+    for (int i = 0; i < opts->n_text_lines; i++) {
+        st.text_lines = xrealloc(st.text_lines, sizeof(char *) * (size_t)(i + 1));
+        st.text_lines[i] = xstrdup(opts->text_lines[i]);
+    }
+    st.n_text_lines = opts->n_text_lines;
 
     if (opts->action == ACTION_START_POMODORO) {
         timer_init_pomodoro(&st.timer, opts->pomodoro_count, &st.cfg);
@@ -255,7 +279,8 @@ int daemon_run(const cli_opts_t *opts) {
         backend_tick(backend);
 
         if (pfds[0].revents & POLLIN) {
-            char line[1024], resp[1024];
+            static char line[IPC_MAX_LINE];
+            char resp[1024];
             int cfd = ipc_server_accept(&srv, line, sizeof line);
             if (cfd >= 0) {
                 bool should_stop = handle_command(&st, line, resp, sizeof resp);
@@ -319,6 +344,7 @@ int daemon_run(const cli_opts_t *opts) {
     backend_destroy(backend);
     ipc_server_stop(&srv);
     config_free(&st.cfg);
+    text_free(st.text_lines, st.n_text_lines);
     g_state = NULL;
     return exit_code;
 }

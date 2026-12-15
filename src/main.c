@@ -104,12 +104,23 @@ int main(int argc, char **argv) {
         }
         char msg[1024];
         int nset = cli_build_set_message(&opts, msg, sizeof msg);
-        if (nset == 0) {
+        if (nset == 0 && !opts.set.text) {
             fprintf(stderr, _("error: nothing to reconfigure.\n"));
             ret = 1;
             break;
         }
-        ret = send_control(msg);
+        if (nset > 0)
+            ret = send_control(msg);
+        if (opts.set.text) {
+            char *tmsg = cli_build_text_message(&opts);
+            if (strlen(tmsg) >= IPC_MAX_LINE) {
+                fprintf(stderr, _("error: text too long.\n"));
+                ret = 1;
+            } else if (send_control(tmsg) != 0) {
+                ret = 1;
+            }
+            free(tmsg);
+        }
         if (opts.save) {
             if (config_save_file(&opts.cfg, save_path))
                 printf(_("Configuration saved to %s\n"), save_path);

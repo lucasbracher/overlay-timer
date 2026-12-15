@@ -63,6 +63,19 @@ during a work block, the first pomodoro gets only the time remaining (e.g. at
 .BR \-\-format " " \fBhhmmss\fR | \fBmmss\fR
 Display format. The actual time value takes precedence (if hours are present,
 they are shown).
+.TP
+.BR \-\-text " " \fITEXT\fR | \fIFILE\fR
+Text shown in the small label next to the counter (same place and size as the
+pomodoro \fBx/y\fR label). If the argument names an existing text file (no
+NUL bytes, valid UTF\-8) it is read; otherwise it is used as a literal string.
+In a countdown, the string (or the file's first line) is shown. In pomodoro
+mode it is appended to the label (\fB2/4 \(pc text\fR), also during the
+break; with a file, line \fIN\fR goes with pomodoro \fIN\fR, and pomodoros
+without a line show only the default label. Can be given while a timer runs to
+replace the text (the line numbering stays absolute).
+.TP
+.B \-\-no\-text
+Remove the text (also works while a timer runs).
 .SS Appearance
 .TP
 .BR \-c ", " \-\-color " " \fICOLOR\fR

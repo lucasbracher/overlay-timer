@@ -252,9 +252,7 @@ bool ipc_client_request(const char *msg, char *resp, size_t resp_sz) {
         return false;
     }
 
-    char buf[1024];
-    int n = snprintf(buf, sizeof buf, "%s\n", msg);
-    if (!write_all(fd, buf, (size_t)n)) {
+    if (!write_all(fd, msg, strlen(msg)) || !write_all(fd, "\n", 1)) {
         close_sock(fd);
         if (resp && resp_sz) snprintf(resp, resp_sz, _("write failed"));
         return false;

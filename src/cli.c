@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "i18n.h"
+#include "text.h"
 
 #ifndef OVERLAY_TIMER_VERSION
 #define OVERLAY_TIMER_VERSION "0.1.0"
@@ -36,7 +37,9 @@ enum {
     OPT_SOUNDS_DIR,
     OPT_NO_SOUND,
     OPT_SOUND,
-    OPT_SYNC
+    OPT_SYNC,
+    OPT_TEXT,
+    OPT_NO_TEXT
 };
 
 static const struct option LONG_OPTS[] = {
@@ -50,6 +53,8 @@ static const struct option LONG_OPTS[] = {
     {"format",             required_argument, 0, OPT_FORMAT},
     {"pomodoro",           required_argument, 0, OPT_POMODORO},
     {"sync",               no_argument,       0, OPT_SYNC},
+    {"text",               required_argument, 0, OPT_TEXT},
+    {"no-text",            no_argument,       0, OPT_NO_TEXT},
     {"pomodoro-minutes",   required_argument, 0, OPT_POMODORO_MINUTES},
     {"break-minutes",      required_argument, 0, OPT_BREAK_MINUTES},
     {"long-break-minutes", required_argument, 0, OPT_LONG_BREAK_MINUTES},
@@ -87,6 +92,10 @@ void cli_print_help(const char *prog) {
 "      --sync                   with --pomodoro: align cycles with the clock\n"
 "                               (:00 and :30 with the default 25+5 min)\n"
 "      --format <hhmmss|mmss>   display format (actual time takes precedence)\n"
+"      --text <text|file>       text shown next to the counter; with a text\n"
+"                               file, line N goes with pomodoro N (works\n"
+"                               while running)\n"
+"      --no-text                remove the text\n"
 "\n"
 "Appearance:\n"
 "  -c, --color <color>          text color (name or #RRGGBB)\n"
@@ -128,12 +137,15 @@ bool cli_parse(int argc, char **argv, cli_opts_t *opts) {
     opts->time_seconds = 0;
     opts->pomodoro_count = 0;
     opts->sync = false;
+    opts->text_lines = NULL;
+    opts->n_text_lines = 0;
     opts->config_path = NULL;
     opts->save = false;
     memset(&opts->set, 0, sizeof opts->set);
 
     config_t *cfg = &opts->cfg;
     bool control_action = false; /* pause/resume/stop */
+    const char *text_arg = NULL; /* resolved after parsing */
 
     /* Allow re-entrancy in tests. */
     optind = 1;
@@ -165,6 +177,10 @@ bool cli_parse(int argc, char **argv, cli_opts_t *opts) {
         case OPT_SYNC:
             opts->sync = true;
             break;
+        case OPT_TEXT:
+            text_arg = optarg; opts->set.text = true; break;
+        case OPT_NO_TEXT:
+            text_arg = NULL; opts->set.text = true; break;
         case 'c':
             free(cfg->color); cfg->color = xstrdup(optarg);
             opts->set.color = true;
@@ -267,6 +283,9 @@ bool cli_parse(int argc, char **argv, cli_opts_t *opts) {
         return false;
     }
 
+    if (text_arg)
+        text_load(text_arg, &opts->text_lines, &opts->n_text_lines);
+
     /* Resolve action conflicts. */
     if (control_action &&
         (opts->action == ACTION_START_TIMER ||
@@ -289,6 +308,9 @@ void cli_free(cli_opts_t *opts) {
     if (!opts) return;
     free(opts->config_path);
     opts->config_path = NULL;
+    text_free(opts->text_lines, opts->n_text_lines);
+    opts->text_lines = NULL;
+    opts->n_text_lines = 0;
     config_free(&opts->cfg);
 }
 
@@ -328,4 +350,13 @@ int cli_build_set_message(const cli_opts_t *opts, char *buf, size_t bufsz) {
 
 #undef APPEND
     return n;
+}
+
+char *cli_build_text_message(const cli_opts_t *opts) {
+    char *esc = text_escape(opts->text_lines, opts->n_text_lines);
+    size_t n = strlen(esc) + sizeof "TEXT ";
+    char *msg = xmalloc(n);
+    snprintf(msg, n, "TEXT %s", esc);
+    free(esc);
+    return msg;
 }

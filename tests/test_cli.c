@@ -160,6 +160,39 @@ static void test_set_message(void) {
     cli_free(&opts);
 }
 
+static void test_text(void) {
+    cli_opts_t opts; bool ok;
+    PARSE("--text", "hello world", "--pomodoro", "3");
+    CHECK(ok && opts.action == ACTION_START_POMODORO);
+    CHECK(opts.n_text_lines == 1 && strcmp(opts.text_lines[0], "hello world") == 0);
+    cli_free(&opts);
+
+    /* Alone: changes the running timer. */
+    PARSE("--text", "x");
+    CHECK(ok && opts.action == ACTION_RECONFIGURE && opts.set.text);
+    char *m = cli_build_text_message(&opts);
+    CHECK(strcmp(m, "TEXT x") == 0);
+    free(m);
+    char buf[256];
+    CHECK(cli_build_set_message(&opts, buf, sizeof buf) == 0);
+    cli_free(&opts);
+
+    PARSE("--no-text");
+    CHECK(ok && opts.action == ACTION_RECONFIGURE && opts.n_text_lines == 0);
+    m = cli_build_text_message(&opts);
+    CHECK(strcmp(m, "TEXT ") == 0);
+    free(m);
+    cli_free(&opts);
+
+    /* The last one wins. */
+    PARSE("--text", "a", "--no-text");
+    CHECK(ok && opts.n_text_lines == 0);
+    cli_free(&opts);
+    PARSE("--no-text", "--text", "a");
+    CHECK(ok && opts.n_text_lines == 1);
+    cli_free(&opts);
+}
+
 int main(void) {
     test_countdown();
     test_pomodoro();
@@ -171,6 +204,7 @@ int main(void) {
     test_sound_flags();
     test_none_action();
     test_set_message();
+    test_text();
     if (failures == 0) { printf("all cli tests passed\n"); return 0; }
     printf("%d cli test(s) failed\n", failures);
     return 1;

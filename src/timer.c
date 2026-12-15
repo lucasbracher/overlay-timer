@@ -96,6 +96,15 @@ timer_event_t timer_tick(otimer_t *t) {
     }
 }
 
+timer_event_t timer_next_event(const otimer_t *t) {
+    if (t->finished) return TEVENT_NONE;
+    if (t->kind == TIMER_COUNTDOWN) return TEVENT_FINISHED;
+    if (t->phase == PHASE_WORK)
+        return t->pomo_index >= t->pomo_total ? TEVENT_FINISHED
+                                              : TEVENT_POMODORO_END;
+    return TEVENT_BREAK_END;
+}
+
 void timer_pause(otimer_t *t)  { t->paused = true; }
 void timer_resume(otimer_t *t) { t->paused = false; }
 

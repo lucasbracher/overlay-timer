@@ -134,7 +134,32 @@ static void test_sync(void) {
     CHECK(run_ticks(&t, 25 * 60) == TEVENT_FINISHED);
 }
 
+/* timer_next_event() must predict what timer_tick() returns at 0. */
+static void test_next_event(void) {
+    otimer_t t;
+    timer_init_countdown(&t, 2, FMT_MMSS);
+    CHECK(timer_next_event(&t) == TEVENT_FINISHED);
+    run_ticks(&t, 2);
+    CHECK(timer_next_event(&t) == TEVENT_NONE);
+
+    config_t cfg;
+    config_set_defaults(&cfg);
+    cfg.pomodoro_minutes = 1;
+    cfg.break_minutes = 1;
+    cfg.long_break_every = 0;
+    timer_init_pomodoro(&t, 2, &cfg);
+    for (int step = 0; step < 3; step++) {
+        timer_event_t predicted = timer_next_event(&t);
+        CHECK(predicted != TEVENT_NONE);
+        CHECK(run_ticks(&t, (int)t.remaining) == predicted);
+    }
+    CHECK(timer_is_finished(&t));
+    CHECK(timer_next_event(&t) == TEVENT_NONE);
+    config_free(&cfg);
+}
+
 int main(void) {
+    test_next_event();
     test_sync();
     test_countdown();
     test_pause();

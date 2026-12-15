@@ -69,6 +69,11 @@ long timer_cycle_offset(long secs_since_midnight, int work_seconds,
  * Returns the resulting event and performs the phase transition if needed. */
 timer_event_t timer_tick(otimer_t *t);
 
+/* Event that timer_tick() will return when the current phase/count reaches 0
+ * (pause is ignored). TEVENT_NONE if the session is already finished. Lets
+ * the daemon prepare the matching sound ahead of time. */
+timer_event_t timer_next_event(const otimer_t *t);
+
 void timer_pause(otimer_t *t);
 void timer_resume(otimer_t *t);
 

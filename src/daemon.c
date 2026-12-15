@@ -31,6 +31,7 @@ typedef struct {
     audio_t  *audio;
     overlay_backend_t *backend;
     text_state_t text;    /* --text */
+    int armed;            /* sound_id_t prepared for the next tick, or -1 */
     volatile sig_atomic_t stop_requested;
 } daemon_state_t;
 
@@ -184,12 +185,52 @@ static bool handle_command(daemon_state_t *st, char *line, char *resp, size_t rs
     return false;
 }
 
+static sound_id_t sound_for_event(timer_event_t ev) {
+    switch (ev) {
+        case TEVENT_POMODORO_END: return SOUND_POMODORO_END;
+        case TEVENT_BREAK_END:    return SOUND_BREAK_END;
+        default:                  return SOUND_TIMER_END;
+    }
+}
+
+/* Keeps the audio prepared for the event of the next tick: when that tick
+ * will end the phase (1 s left, running), the device is opened now and the
+ * sound is scheduled for `next_tick`, so it comes out together with the
+ * overlay change instead of after the device wakes up. Cancels it if the
+ * timer was paused meanwhile. */
+static void update_prepared_sound(daemon_state_t *st, long next_tick) {
+    int want = -1;
+    if (!timer_is_paused(&st->timer) && !timer_is_finished(&st->timer) &&
+        st->timer.remaining == 1) {
+        timer_event_t ev = timer_next_event(&st->timer);
+        if (ev != TEVENT_NONE) want = (int)sound_for_event(ev);
+    }
+    if (want == st->armed) return;
+    if (st->armed >= 0) audio_cancel(st->audio);
+    if (want >= 0) audio_prepare(st->audio, (sound_id_t)want, next_tick);
+    st->armed = want;
+}
+
+/* Sound for an event that just happened: already scheduled if it was
+ * prepared, otherwise played now. */
+static void play_event_sound(daemon_state_t *st, timer_event_t ev) {
+    sound_id_t id = sound_for_event(ev);
+    if (st->armed == (int)id) {
+        st->armed = -1;
+        return;
+    }
+    if (st->armed >= 0) audio_cancel(st->audio);
+    st->armed = -1;
+    audio_play(st->audio, id);
+}
+
 #define BLINK_PERIOD_MS 350
 #define BLINK_DURATION_MS 4000
 
 int daemon_run(const cli_opts_t *opts) {
     daemon_state_t st;
     memset(&st, 0, sizeof st);
+    st.armed = -1;
     config_copy(&st.cfg, &opts->cfg);
     g_state = &st;
     if (opts->text_is_file)
@@ -265,6 +306,7 @@ int daemon_run(const cli_opts_t *opts) {
 
     int backend_fd = backend_get_fd(backend);
     long next_tick = now_ms() + first_tick_ms;
+    update_prepared_sound(&st, next_tick);
 
     bool finished = false;
     bool blink_on = true;
@@ -308,6 +350,7 @@ int daemon_run(const cli_opts_t *opts) {
             if (cfd >= 0) {
                 bool should_stop = handle_command(&st, line, resp, sizeof resp);
                 ipc_server_reply(cfd, resp);
+                if (!finished) update_prepared_sound(&st, next_tick);
                 if (!finished) {
                     build_frame(&st, &frame, true);
                     backend_render(backend, &frame);
@@ -328,15 +371,15 @@ int daemon_run(const cli_opts_t *opts) {
             switch (ev) {
             case TEVENT_POMODORO_END:
                 log_info(_("pomodoro ended -> break"));
-                audio_play(st.audio, SOUND_POMODORO_END);
+                play_event_sound(&st, TEVENT_POMODORO_END);
                 break;
             case TEVENT_BREAK_END:
                 log_info(_("break ended -> pomodoro"));
-                audio_play(st.audio, SOUND_BREAK_END);
+                play_event_sound(&st, TEVENT_BREAK_END);
                 break;
             case TEVENT_FINISHED:
                 log_info(_("timer finished"));
-                audio_play(st.audio, SOUND_TIMER_END);
+                play_event_sound(&st, TEVENT_FINISHED);
                 finished = true;
                 blink_on = false;
                 blink_toggle_at = now + BLINK_PERIOD_MS;
@@ -346,6 +389,7 @@ int daemon_run(const cli_opts_t *opts) {
             default:
                 break;
             }
+            if (!finished) update_prepared_sound(&st, next_tick);
         }
 
         if (finished) {

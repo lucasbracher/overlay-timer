@@ -9,12 +9,19 @@ backends for **X11** (XCB), **Wayland** (wlr-layer-shell), **macOS** (AppKit) an
 
 ## Screenshots
 ![Overlay Timer on MacOS](screenshots/overlay_timer_macos.png)
+
 Overlay Timer on MacOS
 
+---
+
 ![Overlay Timer on Windows](screenshots/overlay_timer_windows.png)
+
 Overlay Timer on Windows
 
+---
+
 ![Overlay Timer on X11 (Xubuntu Linux)](screenshots/overlay_timer_x11.png)
+
 Overlay Timer on X11 (Xubuntu Linux)
 
 
